@@ -1,12 +1,25 @@
 import type { AppContext } from '../context';
+import { AppError } from '../errors';
 
-async function pooled<T>(items: T[], work: (item: T) => Promise<unknown>): Promise<void> {
+/**
+ * Works through every item even when one fails, so a single check cannot stop alerts from being evaluated.
+ * An AppError means the item was deleted or is already running by hand; anything else is a real failure.
+ */
+async function pooled<T>(items: T[], work: (item: T) => Promise<unknown>): Promise<boolean> {
   const queue = [...items];
+  let healthy = true;
   const worker = async () => {
     let item: T | undefined;
-    while ((item = queue.shift()) !== undefined) await work(item);
+    while ((item = queue.shift()) !== undefined) {
+      try {
+        await work(item);
+      } catch (error) {
+        if (!(error instanceof AppError)) healthy = false;
+      }
+    }
   };
   await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+  return healthy;
 }
 
 export function startScheduler(ctx: AppContext, onError: () => void): () => Promise<void> {
@@ -27,13 +40,14 @@ export function startScheduler(ctx: AppContext, onError: () => void): () => Prom
   const run = () => {
     if (active) return;
     active = (async () => {
-      await pooled(ctx.hosts.list(), (host) => ctx.hosts.collect(host.id));
-      await pooled(ctx.checks.list(), (check) => ctx.checks.run(check.id));
+      const hostsDone = await pooled(ctx.hosts.list(), (host) => ctx.hosts.collect(host.id));
+      const checksDone = await pooled(ctx.checks.list(), (check) => ctx.checks.run(check.id));
       ctx.alerts.evaluate();
       ctx.hosts.retain();
       ctx.sessions.purgeExpired();
       lastCompleted = ctx.now().getTime();
-      failed = false;
+      failed = !hostsDone || !checksDone;
+      if (failed) onError();
     })()
       .catch(() => {
         failed = true;

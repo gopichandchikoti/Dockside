@@ -3,7 +3,7 @@
 - Docker Compose startup on a clean Linux VM and the optional Caddy TLS profile are not verified here. Node
   exporter binds to `NODE_EXPORTER_BIND_ADDRESS` (default Docker bridge 172.17.0.1). Adjust it for custom networks.
   Rootless Docker and Windows Docker Desktop host metric semantics are outside the verified deployment target.
-- CI is authored but has not run remotely. Local checks are evidence only for this workstation and toolchain.
+- Docker Engine behavior is tested against a stand-in written from Engine's own source, not a running Engine.
 - SQLite is the only persistence adapter. Node 22.13.1 emits an experimental SQLite warning. There is no HA mode,
   cluster coordination or optional PostgreSQL adapter. Back up the database and encryption key together.
 - This is one private fleet shared by all users. It is not a multi-tenant service. Docker inspection uses one
@@ -17,6 +17,9 @@
   drops a notification and records channel status. There is no durable queue, provider receipt or delivery SLA.
 - Expired silences without fresh measurements remain unresolved until data returns. A stale host does not
   generate a fabricated recovery. Use an external availability monitor for the Dockside process itself.
+- A host that goes offline and a failing service check are shown on screen but do not send a notification. Alert
+  rules cover host metrics only.
+- Audit entries and alert events are kept indefinitely; there is no automatic cleanup.
 - Logs are bounded, paginated snapshots with optional refresh, not a continuous stream. Extremely long output
   exceeding the byte cap fails explicitly. Containers can hide themselves with `dockside.hide=true`; application
   log content may still contain secrets, so log permissions are restricted.

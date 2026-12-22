@@ -4,6 +4,7 @@ export interface Column<T> {
   label: string;
   render: (row: T) => ReactNode;
 }
+/** Rows stack on phones (see .table--stack). Explicit roles keep it a table for screen readers when they do. */
 export function DataTable<T extends { id: string | number }>({
   rows,
   columns,
@@ -15,22 +16,24 @@ export function DataTable<T extends { id: string | number }>({
 }) {
   return (
     <div className="table-wrap" role="region" aria-label={caption} tabIndex={0}>
-      <table className="table">
+      <table className="table table--stack" role="table">
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             {columns.map((col) => (
-              <th scope="col" key={col.key}>
+              <th scope="col" role="columnheader" key={col.key}>
                 {col.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((row) => (
-            <tr key={row.id}>
+            <tr role="row" key={row.id}>
               {columns.map((col) => (
-                <td key={col.key}>{col.render(row)}</td>
+                <td role="cell" key={col.key} data-key={col.key} data-label={col.label}>
+                  {col.render(row)}
+                </td>
               ))}
             </tr>
           ))}

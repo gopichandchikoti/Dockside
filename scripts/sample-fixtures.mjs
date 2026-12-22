@@ -20,7 +20,8 @@ node_hwmon_temp_celsius{chip="sample_cpu",sensor="temp1"} ${(41 + pressure * 12)
 `;
 }
 export const SAMPLE_CONTAINER_ID = 'abc123'.repeat(10) + 'abcd';
-export function dockerFixture(path) {
+/** Like the real Engine, a one-shot reading has no earlier CPU sample, so no percentage can be worked out. */
+export function dockerFixture(path, oneShot = false) {
   if (path === '/containers/json')
     return [
       {
@@ -36,8 +37,10 @@ export function dockerFixture(path) {
   if (path.endsWith('/stats'))
     return {
       cpu_stats: { cpu_usage: { total_usage: 200 }, system_cpu_usage: 10000, online_cpus: 2 },
-      precpu_stats: { cpu_usage: { total_usage: 100 }, system_cpu_usage: 5000 },
-      memory_stats: { usage: 45875200 },
+      precpu_stats: oneShot
+        ? { cpu_usage: { total_usage: 0 } }
+        : { cpu_usage: { total_usage: 100 }, system_cpu_usage: 5000 },
+      memory_stats: { usage: 52428800, stats: { inactive_file: 6553600 } },
     };
   return null;
 }

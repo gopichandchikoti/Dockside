@@ -14,7 +14,7 @@ export function ChannelsSection() {
     { key: 'secret', label: 'Destination', render: () => 'Encrypted · credentials masked' },
     { key: 'last', label: 'Delivery', render: (c) => c.lastDelivery ?? 'No delivery yet' },
     {
-      key: 'action',
+      key: 'actions',
       label: 'Actions',
       render: (c) => (
         <ConfirmButton

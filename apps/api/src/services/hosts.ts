@@ -35,6 +35,24 @@ interface PointRow {
   value: number | null;
 }
 
+/**
+ * Places readings on an even time grid. Collection drifts by a second or two, so a reading that lands just before
+ * a slot also stands in for it when the slot has none of its own. A real outage still shows as a gap.
+ */
+function evenPoints(rows: PointRow[], grid: { start: number; end: number; cadence: number }): Series['points'] {
+  const own = new Map<number, number | null>();
+  const early = new Map<number, number | null>();
+  for (const { ts, value } of rows) {
+    const slot = Math.floor(ts / grid.cadence) * grid.cadence;
+    if (!own.has(slot)) own.set(slot, value);
+    if (ts - slot >= grid.cadence / 2) early.set(slot + grid.cadence, value);
+  }
+  const points: Series['points'] = [];
+  for (let ts = grid.start; ts <= grid.end; ts += grid.cadence)
+    points.push([ts * 1000, (own.has(ts) ? own.get(ts) : early.get(ts)) ?? null]);
+  return points;
+}
+
 export class HostService {
   private readonly baselines = new Map<string, Baseline>();
   constructor(
@@ -148,11 +166,9 @@ export class HostService {
           )
         : this.db.all<PointRow>(
             'SELECT ts, value FROM samples WHERE host_id=? AND metric=? AND ts>=? AND ts<=? ORDER BY ts',
-            [id, metric, start, end + cadence - 1],
+            [id, metric, start - cadence / 2, end + cadence - 1],
           );
-    const values = new Map(rows.map((p) => [Math.floor(p.ts / cadence) * cadence, p.value]));
-    const points: Series['points'] = [];
-    for (let ts = start; ts <= end; ts += cadence) points.push([ts * 1000, values.get(ts) ?? null]);
+    const points = evenPoints(rows, { start, end, cadence });
     return {
       metric,
       unit: METRICS[metric].unit,

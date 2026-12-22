@@ -73,10 +73,10 @@ async function handleLogin(ctx: AppContext, request: FastifyRequest, reply: Fast
     throw new AppError('unauthenticated', LOGIN_FAILURE);
   }
   const actor = { id: user.id, name: user.username };
-  const locked = ctx.users.isLocked(user);
   const valid = await verifyPassword(body.password, user.passwordHash);
+  const locked = ctx.users.isLocked(ctx.users.findById(user.id) ?? user);
   if (locked || user.disabled || !valid) {
-    if (!locked && !user.disabled) ctx.users.recordFailure(user);
+    if (!locked && !user.disabled) ctx.users.recordFailure(user.id);
     const reason = locked ? 'locked' : user.disabled ? 'disabled' : 'bad_password';
     ctx.audit.record({ actor, action: 'login', outcome: 'failure', ip, detail: { reason } });
     throw new AppError('unauthenticated', LOGIN_FAILURE);

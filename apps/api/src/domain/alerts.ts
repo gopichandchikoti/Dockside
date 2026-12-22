@@ -7,7 +7,7 @@ export function evaluateRule(
 ): Pick<AlertRule, 'state' | 'pendingSince' | 'silencedUntil' | 'value'> {
   const base = { pendingSince: rule.pendingSince, silencedUntil: rule.silencedUntil, value };
   if (!rule.enabled) return { ...base, state: 'ok', pendingSince: null };
-  if ((rule.silencedUntil ?? 0) > at) return { ...base, state: 'silenced' };
+  if ((rule.silencedUntil ?? 0) > at) return { ...base, state: 'silenced', pendingSince: silencedSince(rule, value) };
   if (value === null) return { ...base, state: missingState(rule), pendingSince: null };
   const breached = thresholdBreached(rule, value);
   if (!breached) return { ...base, state: 'ok', pendingSince: null, silencedUntil: null };
@@ -20,6 +20,10 @@ export function evaluateRule(
     pendingSince,
     silencedUntil: null,
   };
+}
+/** A breach that ends during the silence must not count towards the next one. */
+function silencedSince(rule: AlertRule, value: number | null): number | null {
+  return value !== null && thresholdBreached(rule, value) ? rule.pendingSince : null;
 }
 function thresholdBreached(rule: AlertRule, value: number): boolean {
   return rule.operator === 'gt' ? value > rule.threshold : value < rule.threshold;

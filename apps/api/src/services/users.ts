@@ -117,14 +117,15 @@ export class UserService {
     return user.lockedUntil !== null && Date.parse(user.lockedUntil) > this.now().getTime();
   }
 
-  recordFailure(user: UserRecord): void {
-    const failures = user.failedLogins + 1;
+  recordFailure(id: string): void {
+    // Read again: password hashing is slow, so other attempts may have been counted since this one began.
+    const failures = (this.findById(id)?.failedLogins ?? 0) + 1;
     const lockedUntil =
       failures >= MAX_FAILED_LOGINS ? new Date(this.now().getTime() + LOCKOUT_MS).toISOString() : null;
     this.db.run('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?', [
       lockedUntil ? 0 : failures,
       lockedUntil,
-      user.id,
+      id,
     ]);
   }
 

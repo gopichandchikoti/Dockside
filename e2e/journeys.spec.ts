@@ -67,6 +67,7 @@ test('first run, login, add host, chart, checks, firing alert, logs and default 
   await page.screenshot({ path: 'qa/alerts-desktop.png', fullPage: true });
   await page.getByRole('link', { name: 'Containers', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeDisabled();
+  await expect(page.getByRole('cell', { name: '4.0%' })).toBeVisible();
   await page.getByRole('button', { name: 'Logs', exact: true }).click();
   await expect(page.getByLabel('Container logs')).toContainText('SAMPLE');
   await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
@@ -106,6 +107,11 @@ test('desktop/mobile light/dark, accessibility, reduced motion and text scaling'
         await page.setViewportSize({ width, height: width === 320 ? 800 : 1000 });
         await page.screenshot({ path: `qa/${name}-${theme}-${width}.png`, fullPage: true });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        // Values and buttons must be on screen, not hidden behind sideways scrolling inside a table.
+        const offScreen = await page
+          .locator('.table--stack td, .table--stack button')
+          .evaluateAll((items) => items.filter((item) => item.getBoundingClientRect().right > innerWidth).length);
+        expect(offScreen, `${name} at ${width}`).toBe(0);
         await page.evaluate(axe.source);
         const result = await page.evaluate(async () => {
           const checker = (window as unknown as { axe: typeof axe }).axe;

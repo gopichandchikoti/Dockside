@@ -1,14 +1,19 @@
 # Verification report
 
 Verified locally on **2026-11-05**, Windows x64, Node 22.13.1 and installed Edge 156.
-This is a locally verified release candidate. Clean Linux deployment and remote CI acceptance remain open.
+This is a locally verified release candidate. Clean Linux deployment remains open; CI passes on GitHub.
+
+**Update, 2026-12-22** (Node 22.23.5, Edge 159): 146 tests passed (shared 8, API 78, web 60), with the same coverage
+gates, both browser journeys, 24 axe scans, a clean dependency audit and the release smoke test. The ten added API
+tests in `apps/api/tests/real-servers.test.ts` all failed before the fixes they cover. The table below and its logs
+describe the 2026-11-05 run.
 
 ## Completed
 
 The authenticated console, host collector/history/charts, Docker inspection and bounded logs, checks, alerts,
 notifications, users, audit and settings are implemented. Compose/TLS recipes, CI, operating documentation,
 bootstrap, sample services, production builds and archive/hash/smoke tooling are supplied. See the feature matrix
-for optional or limited capabilities. Changes remain uncommitted at the owner's explicit request.
+for optional or limited capabilities.
 
 ## Tested
 

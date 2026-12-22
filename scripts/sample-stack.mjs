@@ -43,7 +43,7 @@ const exporter = createServer((_req, res) => {
   res.end(sampleMetrics((Date.now() - began) / 1000));
 });
 const docker = createServer((req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
+  const { pathname: path, searchParams } = new URL(req.url, 'http://localhost');
   if (req.method !== 'GET') {
     res.writeHead(403);
     res.end('Sample fixture is read-only');
@@ -53,7 +53,7 @@ const docker = createServer((req, res) => {
     res.end(sampleLogFrame());
     return;
   }
-  const data = dockerFixture(path);
+  const data = dockerFixture(path, searchParams.get('one-shot') === 'true');
   if (!data) {
     res.writeHead(404);
     res.end();

@@ -43,6 +43,11 @@ interface EventRow {
   message: string;
 }
 
+function okStatus(rule: AlertRule, value: number | null, recovered: boolean): string {
+  if (value === null) return 'waiting for fresh data';
+  return rule.state === 'silenced' && !recovered ? 'silence ended' : 'recovered';
+}
+
 export class AlertService {
   private readonly deliveries = new Set<Promise<void>>();
   constructor(
@@ -179,17 +184,24 @@ export class AlertService {
     await Promise.allSettled(this.deliveries);
   }
   private event(rule: AlertRule, state: AlertRule['state'], value: number | null = rule.value): void {
-    const status = state === 'ok' && value === null ? 'waiting for fresh data' : state;
-    const message = `${rule.name}: ${status === 'ok' ? 'recovered' : status}`;
+    const recovered = state === 'ok' && value !== null && this.incidentOpen(rule.id);
+    const message = `${rule.name}: ${state === 'ok' ? okStatus(rule, value, recovered) : state}`;
     this.db.run('INSERT INTO alert_events(rule_id, ts, state, message) VALUES (?, ?, ?, ?)', [
       rule.id,
       this.now().toISOString(),
       state,
       message,
     ]);
-    if (value === null) return;
-    if (state !== 'firing' && !(state === 'ok' && ['firing', 'acknowledged', 'silenced'].includes(rule.state))) return;
+    if (value === null || (state !== 'firing' && !recovered)) return;
     for (const channel of this.db.all<ChannelRow>('SELECT * FROM channels')) this.enqueue(channel, message);
+  }
+  /** A silence can also cover planned work on a healthy rule, so only a rule that fired can recover. */
+  private incidentOpen(ruleId: string): boolean {
+    const last = this.db.get<{ state: string }>(
+      "SELECT state FROM alert_events WHERE rule_id=? AND state IN ('firing', 'ok') ORDER BY id DESC LIMIT 1",
+      [ruleId],
+    );
+    return last?.state === 'firing';
   }
   private enqueue(channel: ChannelRow, message: string): void {
     if (this.deliveries.size >= 20) {
