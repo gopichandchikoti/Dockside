@@ -1,7 +1,7 @@
 import type { Container } from '@dockside/shared';
 import { z, type ZodType } from 'zod';
 import type { AppConfig } from '../config';
-import { containerCpu, demultiplexLogs, previousLogCursor } from '../domain/docker';
+import { containerCpu, containerMemory, demultiplexLogs, previousLogCursor } from '../domain/docker';
 import { errors } from '../errors';
 import { boundedRequest } from './http';
 
@@ -21,7 +21,9 @@ const CpuSchema = z.object({
 const StatsSchema = z.object({
   cpu_stats: CpuSchema.optional(),
   precpu_stats: CpuSchema.optional(),
-  memory_stats: z.object({ usage: z.number().optional() }).optional(),
+  memory_stats: z
+    .object({ usage: z.number().optional(), stats: z.record(z.string(), z.unknown()).nullable().optional() })
+    .optional(),
 });
 const InspectSchema = z.object({
   RestartCount: z.number(),
@@ -32,6 +34,8 @@ const InspectSchema = z.object({
     .optional(),
 });
 type Listed = z.infer<typeof ListedSchema>;
+/** Restart waits up to ten seconds for a clean stop, then the container still has to start. */
+const RESTART_TIMEOUT_MS = 30_000;
 const isHidden = (labels: Record<string, string> | null | undefined) => labels?.['dockside.hide'] === 'true';
 function decodePayload<T>(schema: ZodType<T>, body: Buffer): T | null {
   try {
@@ -50,9 +54,9 @@ export class DockerService {
       throw errors.disabled('Docker is not configured. Set DOCKER_ENDPOINT to a private proxy.');
     return `${this.config.dockerEndpoint.replace(/\/$/, '')}${path}`;
   }
-  private async request(path: string, method = 'GET'): Promise<Buffer> {
+  private async request(path: string, method = 'GET', timeoutMs = 5000): Promise<Buffer> {
     try {
-      const response = await boundedRequest(this.endpoint(path), { method });
+      const response = await boundedRequest(this.endpoint(path), { method, timeoutMs });
       if (response.status < 200 || response.status >= 300) throw new Error('Docker rejected the request.');
       return response.body;
     } catch (error) {
@@ -83,17 +87,18 @@ export class DockerService {
     };
     const [inspect, stats] = await Promise.allSettled([
       this.request(`/containers/${c.Id}/json`),
-      this.request(`/containers/${c.Id}/stats?stream=false&one-shot=true`),
+      // Not one-shot: Engine then omits the earlier CPU reading that a percentage needs. This takes 1-2 seconds.
+      c.State === 'running' ? this.request(`/containers/${c.Id}/stats?stream=false`, 'GET', 10_000) : null,
     ]);
     if (inspect.status === 'fulfilled') {
       const data = decodePayload(InspectSchema, inspect.value);
       if (data) base.restartCount = data.RestartCount;
     }
-    if (stats.status === 'fulfilled') {
+    if (stats.status === 'fulfilled' && stats.value) {
       const data = decodePayload(StatsSchema, stats.value);
       if (data) {
         base.cpuPercent = containerCpu(data);
-        base.memoryBytes = data.memory_stats?.usage ?? null;
+        base.memoryBytes = containerMemory(data.memory_stats);
       }
     }
     return base;
@@ -128,6 +133,6 @@ export class DockerService {
   async restart(id: string): Promise<void> {
     if (!this.config.containerActionsEnabled) throw errors.disabled('Container restart actions are disabled.');
     await this.visible(id);
-    await this.request(`/containers/${id}/restart?t=10`, 'POST');
+    await this.request(`/containers/${id}/restart?t=10`, 'POST', RESTART_TIMEOUT_MS);
   }
 }

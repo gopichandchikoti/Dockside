@@ -1,6 +1,19 @@
 import { HttpUrlSchema } from '@dockside/shared';
 import { errors } from '../errors';
 
+function destination(url: string): string {
+  const parsed = HttpUrlSchema.safeParse(url);
+  if (!parsed.success) throw errors.badRequest('Invalid network destination.');
+  return parsed.data;
+}
+
+/** Asks only whether a site answers: the body is discarded unread and redirects are reported, never followed. */
+export async function requestStatus(url: string, timeoutMs = 5000): Promise<number> {
+  const response = await fetch(destination(url), { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+  await response.body?.cancel();
+  return response.status;
+}
+
 export async function boundedRequest(
   url: string,
   options: {
@@ -11,9 +24,7 @@ export async function boundedRequest(
     timeoutMs?: number;
   } = {},
 ): Promise<{ body: Buffer; status: number }> {
-  const parsed = HttpUrlSchema.safeParse(url);
-  if (!parsed.success) throw errors.badRequest('Invalid network destination.');
-  const response = await fetch(parsed.data, {
+  const response = await fetch(destination(url), {
     method: options.method ?? 'GET',
     headers: options.headers ?? {},
     ...(options.body === undefined ? {} : { body: options.body }),

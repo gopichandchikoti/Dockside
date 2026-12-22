@@ -12,12 +12,12 @@ import { setTimeout as pause } from 'node:timers/promises';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const latest = JSON.parse(await readFile(join(root, 'release/latest.json'), 'utf8'));
 const archive = resolve(root, latest.archive);
-const hash = createHash('sha256')
-  .update(await readFile(archive))
-  .digest('hex');
+const archiveBytes = await readFile(archive);
+const hash = createHash('sha256').update(archiveBytes).digest('hex');
 if (hash !== latest.sha256) throw new Error('Release archive hash mismatch.');
 const folder = await mkdtemp(join(tmpdir(), 'dockside-release-'));
-if (spawnSync('tar', ['-xzf', archive, '-C', folder]).status !== 0) throw new Error('Could not extract release.');
+if (spawnSync('tar', ['-xzf', '-'], { cwd: folder, input: archiveBytes }).status !== 0)
+  throw new Error('Could not extract release.');
 const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'));
 let sourceFilesMatched = 0;
 for (const item of manifest.files) {

@@ -458,6 +458,9 @@ Baselines live in memory and are rebuilt after restart. Stored gauges and histor
 another pair of usable scrapes. A failed collection preserves the last successful values and timestamp; it does
 not write fake zeroes or advance the successful baseline.
 
+Collection drifts by a second or two, so in raw history a reading that lands just before a slot also stands in for
+it when that slot has none. Longer outages remain gaps.
+
 Only eligible filesystem capacity metadata is retained. Pseudo filesystems and sensitive mount prefixes such
 as `/etc`, `/root`, `/run` and container-storage paths are excluded. No filesystem browsing is provided.
 Temperature sensors appear only when the exporter exposes them.
@@ -508,11 +511,15 @@ flowchart TD
   History --> Screen[Checks list and expandable history]
 ```
 
-HTTP checks use the shared URL rules, a five-second deadline and a 64 KiB response cap. The success-status test
-accepts 2xx/3xx, while actual redirects are rejected by the adapter. TCP checks have a five-second socket timeout
+HTTP checks use the shared URL rules and a five-second deadline, and look only at the response status: the body is
+discarded unread, so page size does not matter. 2xx/3xx means the site answers. A redirect is recorded as such and
+never followed, so a check on a page behind a sign-in redirect proves the server is up, not the page. TCP checks have a five-second socket timeout
 and reject the explicit prohibited metadata targets. Failures become persisted results with an explanatory
 detail rather than disappearing from history. Input validation and network policy are described in the threat
 model; these rules do not provide general DNS-rebinding isolation.
+
+One failing item does not stop a collection cycle. A host or check deleted mid-cycle, or a check already being run by
+hand, is skipped; other errors mark the collector degraded. Alerts are evaluated either way.
 
 The application allows up to 100 configured checks. It keeps at most 1,000 stored results per check and returns
 the latest 100 in each check DTO. There is no separate per-check scheduler or custom per-check interval.
@@ -543,6 +550,10 @@ flowchart TD
 The states exposed to the UI are `ok`, `pending`, `firing`, `acknowledged` and `silenced`. A zero-duration rule can
 fire on its first breached evaluation. Operators may acknowledge a firing incident or silence a rule for a
 validated duration. Editing rule configuration resets its state and timers.
+
+A breach that ends during a silence does not count towards the next one, so a rule waits its full duration again.
+When a silence ends on a rule that never fired, such as during planned work, the event reads "silence ended" and
+nobody is notified. A real incident is still announced as recovered.
 
 Missing data does not establish recovery. A pending rule with missing input returns to `ok` and starts duration
 counting again when data returns. Firing and acknowledged incidents stay unresolved. An expired silence with no
@@ -593,11 +604,16 @@ sequenceDiagram
   Proxy->>Engine: Allowed read path
   Engine-->>Adapter: Container list
   Adapter->>Adapter: Filter dockside.hide=true
-  Adapter->>Proxy: Inspect and one-shot stats for visible entries
+  Adapter->>Proxy: Inspect all; stats for running entries
   Proxy->>Engine: Allowed read paths
   Engine-->>Adapter: Restart counts and CPU/memory counters
   Adapter-->>UI: Normalized container DTOs through API
 ```
+
+Stats requests are not one-shot: Docker Engine omits the earlier CPU sample from one-shot readings, and a percentage
+needs both. Engine therefore takes one to two seconds to answer. Stopped containers have no readings and are not
+asked. Memory excludes reclaimable file cache, as `docker stats` does. A restart may take 30 seconds because Engine
+first allows the container ten seconds to stop cleanly; the proxy's limit is slightly longer.
 
 Container lists larger than 1,000 entries are rejected by validation; at most 100 visible entries are enriched
 for the UI. Missing inspect/stats data is represented as unavailable without inventing readings. Container CPU
@@ -746,7 +762,7 @@ flowchart LR
 startup. The shared, API and web workspaces each enforce 90% statements, branches, functions and lines at the
 workspace level; that is not a claim of 90% coverage for every individual file.
 
-Local verification on 2026-11-05 passed 136 tests: 8 shared, 68 API and 60 web. The two Edge journeys and 24 axe
+Local verification on 2026-12-22 passed 146 tests: 8 shared, 78 API and 60 web. The two Edge journeys and 24 axe
 scans passed. The dependency audit reported zero vulnerabilities in the tested graph. See
 [TEST_REPORT.md](docs/TEST_REPORT.md) for scope, warnings and exact evidence.
 

@@ -20,7 +20,7 @@ Original license texts are copied beside this file. This inventory is generated 
 | @fastify/static@10.1.8                      | MIT              | [text](licenses/fastify__static-10.1.8-LICENSE)                      |
 | @fontsource-variable/instrument-sans@5.3.0  | OFL-1.1          | [text](licenses/fontsource-variable__instrument-sans-5.3.0-LICENSE)  |
 | @fontsource-variable/jetbrains-mono@5.3.0   | OFL-1.1          | [text](licenses/fontsource-variable__jetbrains-mono-5.3.0-LICENSE)   |
-| @isaacs/nonrecursive-glob-match@1.0.3       | BlueOak-1.0.0    | [text](licenses/isaacs__nonrecursive-glob-match-1.0.3-LICENSE.md)    |
+| @isaacs/nonrecursive-glob-match@1.1.0       | BlueOak-1.0.0    | [text](licenses/isaacs__nonrecursive-glob-match-1.1.0-LICENSE.md)    |
 | @lukeed/ms@2.0.2                            | MIT              | [text](licenses/lukeed__ms-2.0.2-license)                            |
 | @pinojs/redact@0.4.0                        | MIT              | [text](licenses/pinojs__redact-0.4.0-LICENSE)                        |
 | @tanstack/query-core@5.105.3                | MIT              | [text](licenses/tanstack__query-core-5.105.3-LICENSE)                |
@@ -33,7 +33,7 @@ Original license texts are copied beside this file. This inventory is generated 
 | atomic-sleep@1.0.0                          | MIT              | [text](licenses/atomic-sleep-1.0.0-LICENSE)                          |
 | avvio@9.3.1                                 | MIT              | [text](licenses/avvio-9.3.1-LICENSE)                                 |
 | balanced-match@4.0.4                        | MIT              | [text](licenses/balanced-match-4.0.4-LICENSE.md)                     |
-| brace-expansion@5.0.12                      | MIT              | [text](licenses/brace-expansion-5.0.12-LICENSE)                      |
+| brace-expansion@5.1.4                       | MIT              | [text](licenses/brace-expansion-5.1.4-LICENSE)                       |
 | content-disposition@3.0.0                   | MIT              | [text](licenses/content-disposition-3.0.0-LICENSE)                   |
 | cookie@1.1.1                                | MIT              | [text](licenses/cookie-1.1.1-LICENSE)                                |
 | cookie@2.0.1                                | MIT              | [text](licenses/cookie-2.0.1-LICENSE)                                |
@@ -53,7 +53,7 @@ Original license texts are copied beside this file. This inventory is generated 
 | fastify@5.12.8                              | MIT              | [text](licenses/fastify-5.12.8-LICENSE)                              |
 | fastq@1.20.3                                | ISC              | [text](licenses/fastq-1.20.3-LICENSE)                                |
 | find-my-way@9.10.0                          | MIT              | [text](licenses/find-my-way-9.10.0-LICENSE)                          |
-| glob@14.0.2                                 | BlueOak-1.0.0    | [text](licenses/glob-14.0.2-LICENSE.md)                              |
+| glob@14.0.9                                 | BlueOak-1.0.0    | [text](licenses/glob-14.0.9-LICENSE.md)                              |
 | helmet@8.3.0                                | MIT              | [text](licenses/helmet-8.3.0-LICENSE)                                |
 | http-errors@2.0.1                           | MIT              | [text](licenses/http-errors-2.0.1-LICENSE)                           |
 | inherits@2.0.4                              | ISC              | [text](licenses/inherits-2.0.4-LICENSE)                              |
@@ -65,7 +65,7 @@ Original license texts are copied beside this file. This inventory is generated 
 | light-my-request@6.8.0                      | BSD-3-Clause     | [text](licenses/light-my-request-6.8.0-LICENSE)                      |
 | lru-cache@11.5.3                            | BlueOak-1.0.0    | [text](licenses/lru-cache-11.5.3-LICENSE.md)                         |
 | mime@3.0.0                                  | MIT              | [text](licenses/mime-3.0.0-LICENSE)                                  |
-| minimatch@11.0.1                            | BlueOak-1.0.0    | [text](licenses/minimatch-11.0.1-LICENSE.md)                         |
+| minimatch@11.0.13                           | BlueOak-1.0.0    | [text](licenses/minimatch-11.0.13-LICENSE.md)                        |
 | minipass@7.1.3                              | BlueOak-1.0.0    | [text](licenses/minipass-7.1.3-LICENSE.md)                           |
 | on-exit-leak-free@2.1.2                     | MIT              | [text](licenses/on-exit-leak-free-2.1.2-LICENSE)                     |
 | path-scurry@3.0.0                           | BlueOak-1.0.0    | [text](licenses/path-scurry-3.0.0-LICENSE.md)                        |
@@ -87,7 +87,7 @@ Original license texts are copied beside this file. This inventory is generated 
 | safe-stable-stringify@2.5.0                 | MIT              | [text](licenses/safe-stable-stringify-2.5.0-LICENSE)                 |
 | scheduler@0.28.0                            | MIT              | [text](licenses/scheduler-0.28.0-LICENSE)                            |
 | secure-json-parse@4.1.1                     | BSD-3-Clause     | [text](licenses/secure-json-parse-4.1.1-LICENSE)                     |
-| semver@7.7.4                                | ISC              | [text](licenses/semver-7.7.4-LICENSE)                                |
+| semver@7.8.6                                | ISC              | [text](licenses/semver-7.8.6-LICENSE)                                |
 | set-cookie-parser@2.7.3                     | MIT              | [text](licenses/set-cookie-parser-2.7.3-LICENSE)                     |
 | set-cookie-parser@3.2.2                     | MIT              | [text](licenses/set-cookie-parser-3.2.2-LICENSE)                     |
 | setprototypeof@1.2.0                        | ISC              | [text](licenses/setprototypeof-1.2.0-LICENSE)                        |

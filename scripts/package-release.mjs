@@ -68,7 +68,7 @@ await writeFile(
   JSON.stringify({ version, builtAt: new Date().toISOString(), files }, null, 2),
 );
 const archive = join(root, 'release', `${name}.tar.gz`);
-const packed = spawnSync('tar', ['-czf', archive, '-C', stage, '.'], { stdio: 'inherit' });
+const packed = spawnSync('tar', ['-czf', `../${name}.tar.gz`, '.'], { cwd: stage, stdio: 'inherit' });
 if (packed.status !== 0) throw new Error('tar could not create the release archive.');
 const sha256 = createHash('sha256')
   .update(await readFile(archive))

@@ -183,10 +183,10 @@ backups; losing the key makes stored notification destinations unreadable. Postg
 
 ## Current verification status
 
-The implementation and local release are complete. Verification on **2026-11-05** passed 136 automated tests,
+The implementation and local release are complete. Verification on **2026-12-22** passed 146 automated tests,
 workspace coverage gates, production builds, two Edge browser journeys and 24 accessibility scans. The extracted
 archive also passed setup, CSRF, logout and restart-persistence checks. These results and their limits are in the
 [verification report](docs/TEST_REPORT.md).
 
-Clean Linux Docker/Compose startup, real Engine/TLS behavior and remote CI still require verification. The
+CI passes on GitHub. Clean Linux Docker/Compose startup and real Engine/TLS behavior still require verification. The
 sample preview is a way to explore the app; it does not establish production deployment readiness.

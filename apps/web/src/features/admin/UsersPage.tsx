@@ -17,7 +17,7 @@ export function UsersPage() {
     { key: 'role', label: 'Role', render: (u) => <UserRole user={u} refresh={query.refetch} /> },
     { key: 'status', label: 'Status', render: (u) => (u.disabled ? '△ Disabled' : '✓ Enabled') },
     {
-      key: 'action',
+      key: 'actions',
       label: 'Actions',
       render: (u) => (
         <ConfirmButton

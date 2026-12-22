@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
 import type { Db } from '../db/database';
 import { errors } from '../errors';
-import { boundedRequest } from './http';
+import { requestStatus } from './http';
 
 interface CheckRow {
   id: string;
@@ -80,15 +80,16 @@ export class CheckService {
     try {
       if (check.kind === 'tcp') await tcpProbe(check.target, check.port ?? 80);
       else {
-        const response = await boundedRequest(check.target, { maxBytes: 64 * 1024 });
-        ok = response.status >= 200 && response.status < 400;
-        detail = `HTTP ${response.status}`;
+        const status = await requestStatus(check.target);
+        ok = status >= 200 && status < 400;
+        detail = `HTTP ${status}${status >= 300 && ok ? ', redirect not followed' : ''}`;
       }
     } catch {
       ok = false;
-      detail = 'Unavailable, timed out, redirected or response limit exceeded.';
+      detail = 'Unavailable or timed out.';
     }
     try {
+      this.get(id); // Someone may have deleted the check while it was running.
       this.db.run('INSERT INTO check_results(check_id, ts, ok, latency_ms, detail) VALUES (?, ?, ?, ?, ?)', [
         id,
         this.now().toISOString(),

@@ -43,3 +43,12 @@ export function containerCpu(stats: { cpu_stats?: CpuSnapshot; precpu_stats?: Cp
   if (used < 0 || total <= 0) return null;
   return (used / total) * cpu.cores * 100;
 }
+
+/** Memory in use without reclaimable file cache, the figure `docker stats` prints (cgroup v1, then v2 names). */
+export function containerMemory(
+  memory: { usage?: number | undefined; stats?: Record<string, unknown> | null | undefined } | undefined,
+): number | null {
+  if (memory?.usage === undefined) return null;
+  const cache = memory.stats?.total_inactive_file ?? memory.stats?.inactive_file;
+  return typeof cache === 'number' && cache < memory.usage ? memory.usage - cache : memory.usage;
+}
